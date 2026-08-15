@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1786821903186,
+      "tag": "0000_bizarre_mindworm",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1786821966997,
+      "tag": "0001_red_black_queen",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786822150958,
+      "tag": "0002_grade_bounds",
+      "breakpoints": true
+    }
+  ]
+}
