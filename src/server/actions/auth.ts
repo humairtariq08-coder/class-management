@@ -11,6 +11,7 @@ import {
 } from "@/features/auth/validation";
 import { profileFromSupabaseUser } from "@/features/auth/profile";
 import { getDatabase, isDatabaseConfigured } from "@/lib/database/client";
+import { reportServerError } from "@/lib/observability/server";
 import { createClient } from "@/lib/supabase/server";
 import { writeAuditEvent } from "@/server/services/audit";
 import {
@@ -56,18 +57,30 @@ async function authRateLimit(
   policy: RateLimitPolicy,
 ): Promise<AuthFormState | null> {
   if (!isDatabaseConfigured()) return null;
-  const requestHeaders = new Headers(await headers());
-  const result = await consumeRateLimit(getDatabase(), {
-    key: requestIdentifier(requestHeaders),
-    operation,
-    policy,
-  });
-  return result.allowed
-    ? null
-    : {
-        status: "error",
-        message: `Too many requests. Try again in ${result.retryAfterSeconds} seconds.`,
-      };
+  try {
+    const requestHeaders = new Headers(await headers());
+    const result = await consumeRateLimit(getDatabase(), {
+      key: requestIdentifier(requestHeaders),
+      operation,
+      policy,
+    });
+    return result.allowed
+      ? null
+      : {
+          status: "error",
+          message: `Too many requests. Try again in ${result.retryAfterSeconds} seconds.`,
+        };
+  } catch (error) {
+    reportServerError(error, {
+      source: "auth_rate_limit",
+      metadata: { operation },
+    });
+    return {
+      status: "error",
+      message:
+        "ClassSync is temporarily unavailable. Please try again shortly.",
+    };
+  }
 }
 
 export async function loginAction(
