@@ -21,7 +21,14 @@ export type ScheduleExceptionType =
   | "TEACHER_CHANGED";
 
 export type SubmissionState =
-  "NOT_SUBMITTED" | "SUBMITTED" | "RESUBMITTED" | "LATE" | "GRADED";
+  | "NOT_SUBMITTED"
+  | "UPLOADING"
+  | "SUBMITTED"
+  | "RESUBMITTED"
+  | "LATE"
+  | "GRADED"
+  | "RETURNED"
+  | "FAILED";
 
 export type ResourceCategory =
   | "SYLLABUS"

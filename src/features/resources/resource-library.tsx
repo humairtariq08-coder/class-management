@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { readableCategory } from "@/features/academic/presentation";
+import type { ResourceCategory } from "@/features/academic/types";
 import type {
-  Course,
-  Resource,
-  ResourceCategory,
-} from "@/features/academic/types";
+  ResourceCourseOption,
+  ResourceListItem,
+} from "@/features/resources/types";
 
 const categories: Array<ResourceCategory | "ALL"> = [
   "ALL",
@@ -32,8 +32,8 @@ export function ResourceLibrary({
   courses,
   resources,
 }: {
-  courses: Course[];
-  resources: Resource[];
+  courses: ResourceCourseOption[];
+  resources: ResourceListItem[];
 }) {
   const [query, setQuery] = useState("");
   const [courseId, setCourseId] = useState("ALL");
@@ -132,7 +132,8 @@ export function ResourceLibrary({
           {filteredResources.map((resource) => {
             const course = courses.find(
               (item) => item.id === resource.courseId,
-            )!;
+            );
+            if (!course) return null;
             return (
               <Card
                 className={
@@ -161,13 +162,26 @@ export function ResourceLibrary({
                 <span className="file-glyph">
                   <FileText aria-hidden="true" size={20} />
                 </span>
-                <Button
-                  variant="outline"
-                  disabled
-                  aria-label={`Download ${resource.title} becomes available in Phase 4`}
-                >
-                  <Download aria-hidden="true" size={16} /> Download
-                </Button>
+                {resource.documentId || resource.externalUrl ? (
+                  <Button asChild variant="outline">
+                    <a
+                      href={
+                        resource.documentId
+                          ? `/api/storage/documents/${resource.documentId}/download`
+                          : resource.externalUrl!
+                      }
+                      {...(resource.externalUrl
+                        ? { target: "_blank", rel: "noreferrer" }
+                        : {})}
+                    >
+                      <Download aria-hidden="true" size={16} /> Download
+                    </a>
+                  </Button>
+                ) : (
+                  <Button variant="outline" disabled>
+                    <Download aria-hidden="true" size={16} /> Unavailable
+                  </Button>
+                )}
               </Card>
             );
           })}

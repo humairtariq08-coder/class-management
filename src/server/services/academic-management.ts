@@ -24,6 +24,10 @@ import {
   isSectionRepresentative,
   writeAuditLog,
 } from "@/server/repositories/academic";
+import {
+  notifyCourseMembers,
+  notifySectionMembers,
+} from "@/server/services/notifications";
 
 type CourseInput = z.infer<typeof courseInputSchema>;
 type ScheduleInput = z.infer<typeof scheduleInputSchema>;
@@ -179,30 +183,50 @@ export async function createScheduleException(
   input: ScheduleExceptionInput,
 ) {
   await requireSectionCoordinator(db, actorId, input.sectionId, input.courseId);
-  const [saved] = await db
-    .insert(scheduleExceptions)
-    .values({
-      sectionId: input.sectionId,
-      courseId: input.courseId,
-      originalScheduleId: input.originalScheduleId || null,
-      affectedDate: input.affectedDate,
-      type: input.type,
-      newDate: input.newDate || null,
-      newStartTime: input.newStartTime || null,
-      newEndTime: input.newEndTime || null,
-      newRoom: input.newRoom || null,
-      reason: input.reason,
-      createdBy: actorId,
-    })
-    .returning({ id: scheduleExceptions.id });
-  await writeAuditLog(db, {
-    eventType: "SCHEDULE_EXCEPTION_CREATED",
-    actorId,
-    targetType: "schedule_exception",
-    targetId: saved!.id,
-    metadata: { type: input.type },
+  return db.transaction(async (tx) => {
+    const transactionDb = tx as unknown as ClassSyncDatabase;
+    const [saved] = await tx
+      .insert(scheduleExceptions)
+      .values({
+        sectionId: input.sectionId,
+        courseId: input.courseId,
+        originalScheduleId: input.originalScheduleId || null,
+        affectedDate: input.affectedDate,
+        type: input.type,
+        newDate: input.newDate || null,
+        newStartTime: input.newStartTime || null,
+        newEndTime: input.newEndTime || null,
+        newRoom: input.newRoom || null,
+        reason: input.reason,
+        createdBy: actorId,
+      })
+      .returning({ id: scheduleExceptions.id });
+    await writeAuditLog(transactionDb, {
+      eventType: "SCHEDULE_EXCEPTION_CREATED",
+      actorId,
+      targetType: "schedule_exception",
+      targetId: saved!.id,
+      metadata: { type: input.type },
+    });
+    await notifySectionMembers(
+      transactionDb,
+      input.sectionId,
+      {
+        type: input.type,
+        title:
+          input.type === "CANCELLED"
+            ? "Class cancelled"
+            : input.type === "ROOM_CHANGED"
+              ? "Class room changed"
+              : "Schedule changed",
+        body: `${input.affectedDate}: ${input.reason}`,
+        href: "/schedule",
+        dedupeKey: `schedule:${saved!.id}`,
+      },
+      actorId,
+    );
+    return saved!.id;
   });
-  return saved!.id;
 }
 
 export async function saveAssignment(
@@ -210,13 +234,16 @@ export async function saveAssignment(
   actorId: string,
   input: AssignmentInput,
 ) {
+  let previousState:
+    "DRAFT" | "SCHEDULED" | "PUBLISHED" | "CLOSED" | "ARCHIVED" | undefined;
   if (input.id) {
     const [current] = await db
-      .select({ courseId: assignments.courseId })
+      .select({ courseId: assignments.courseId, state: assignments.state })
       .from(assignments)
       .where(eq(assignments.id, input.id))
       .limit(1);
     if (!current) throw new Error("Assignment was not found.");
+    previousState = current.state;
     await requireCourseAuthor(db, actorId, current.courseId);
   }
   await requireCourseAuthor(db, actorId, input.courseId);
@@ -234,6 +261,11 @@ export async function saveAssignment(
         input.lateAllowed && input.lateDeadline
           ? utcDate(input.lateDeadline)
           : null,
+      allowedFormats: input.allowedFormats,
+      maxFileSizeBytes: input.maxFileSizeMegabytes * 1024 * 1024,
+      multipleFilesAllowed: input.multipleFilesAllowed,
+      resubmissionAllowed: input.resubmissionAllowed,
+      maxVersions: input.maxVersions,
       state: input.state,
       updatedAt: new Date(),
     };
@@ -254,6 +286,20 @@ export async function saveAssignment(
       targetType: "assignment",
       targetId: saved.id,
     });
+    if (input.state === "PUBLISHED" && previousState !== "PUBLISHED") {
+      await notifyCourseMembers(
+        tx as unknown as ClassSyncDatabase,
+        input.courseId,
+        {
+          type: "ASSIGNMENT_PUBLISHED",
+          title: "New assignment published",
+          body: `${input.title} is now available.`,
+          href: `/assignments#${input.slug}`,
+          dedupeKey: `assignment:${saved.id}`,
+        },
+        actorId,
+      );
+    }
     return saved.id;
   });
 }
@@ -313,6 +359,31 @@ export async function saveAnnouncement(
       targetType: "announcement",
       targetId: saved.id,
     });
+    if (!input.id) {
+      const transactionDb = tx as unknown as ClassSyncDatabase;
+      const payload = {
+        type: "ANNOUNCEMENT_PUBLISHED",
+        title: input.title,
+        body: input.body,
+        href: "/announcements",
+        dedupeKey: `announcement:${saved.id}`,
+      };
+      if (input.courseId) {
+        await notifyCourseMembers(
+          transactionDb,
+          input.courseId,
+          payload,
+          actorId,
+        );
+      } else {
+        await notifySectionMembers(
+          transactionDb,
+          input.sectionId,
+          payload,
+          actorId,
+        );
+      }
+    }
     return saved.id;
   });
 }

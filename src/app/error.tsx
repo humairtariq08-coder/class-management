@@ -1,14 +1,18 @@
 "use client";
 
+import { useEffect } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { reportClientError } from "@/lib/observability/client";
 
 export default function ErrorPage({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => reportClientError(error), [error]);
   return (
     <main className="offline-shell">
       <section className="offline-card" aria-labelledby="error-title">

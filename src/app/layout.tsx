@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { ServiceWorkerRegistration } from "@/components/shared/service-worker-registration";
+import { WebVitalsReporter } from "@/components/shared/web-vitals-reporter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -60,6 +61,7 @@ export default function RootLayout({
           {`(function(){try{var saved=localStorage.getItem('classsync-theme');var dark=saved?saved==='dark':window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',dark);document.documentElement.style.colorScheme=dark?'dark':'light';}catch(e){}})();`}
         </Script>
         {children}
+        <WebVitalsReporter />
         <ServiceWorkerRegistration />
       </body>
     </html>

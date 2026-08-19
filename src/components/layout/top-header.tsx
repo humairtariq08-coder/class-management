@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Brand } from "@/components/shared/brand";
 import { roleLabel } from "@/components/shared/role-badge";
 import type { AuthorizationProfile } from "@/features/auth/types";
+import type { NotificationCenterData } from "@/features/notifications/types";
 import { formatKarachiDate } from "@/features/schedules/timezone";
-import { NotificationIcon } from "./nav-links";
+import { NotificationCenter } from "./notification-center";
 import { ThemeToggle } from "./theme-toggle";
 
 function initials(name: string) {
@@ -16,7 +17,13 @@ function initials(name: string) {
     .join("");
 }
 
-export function TopHeader({ profile }: { profile: AuthorizationProfile }) {
+export function TopHeader({
+  profile,
+  notifications,
+}: {
+  profile: AuthorizationProfile;
+  notifications: NotificationCenterData;
+}) {
   const now = new Date();
   return (
     <header className="top-header">
@@ -33,14 +40,7 @@ export function TopHeader({ profile }: { profile: AuthorizationProfile }) {
       </div>
       <div className="header-actions">
         <ThemeToggle />
-        <Link
-          className="header-icon-button"
-          href="/announcements"
-          aria-label="View 2 unread notifications"
-        >
-          <NotificationIcon />
-          <span className="notification-dot">2</span>
-        </Link>
+        <NotificationCenter data={notifications} />
         <Link
           className="profile-control"
           href="/profile"

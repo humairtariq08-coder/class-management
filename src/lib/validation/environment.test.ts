@@ -7,6 +7,7 @@ const validEnvironment = {
   SUPABASE_SERVICE_ROLE_KEY: "server-only-service-key",
   DATABASE_URL: "postgresql://database.example/classsync",
   DIRECT_URL: "postgresql://database.example/classsync",
+  RATE_LIMIT_SECRET: "test-rate-limit-secret-at-least-32-characters",
   CLOUDFLARE_ACCOUNT_ID: "account-id",
   R2_ACCESS_KEY_ID: "access-key",
   R2_SECRET_ACCESS_KEY: "secret-key",

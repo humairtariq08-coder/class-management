@@ -21,6 +21,10 @@ import {
   saveCourse,
   saveSchedule,
 } from "@/server/services/academic-management";
+import {
+  assertRateLimit,
+  RATE_LIMIT_POLICIES,
+} from "@/server/services/rate-limit";
 
 function workspaceFor(roles: readonly string[]) {
   if (roles.includes("ADMIN")) return "/admin";
@@ -36,6 +40,11 @@ async function execute(
   const workspace = workspaceFor(profile.roles);
   let errorMessage: string | undefined;
   try {
+    await assertRateLimit(getDatabase(), {
+      identifier: profile.id,
+      operation: "academic_mutation",
+      policy: RATE_LIMIT_POLICIES.mutation,
+    });
     await operation(profile.id);
   } catch (error) {
     errorMessage =

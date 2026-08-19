@@ -19,6 +19,7 @@ export const serverEnvironmentSchema = z
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
     DATABASE_URL: z.string().min(1),
     DIRECT_URL: z.string().min(1),
+    RATE_LIMIT_SECRET: z.string().min(32),
     CLOUDFLARE_ACCOUNT_ID: z.string().min(1),
     R2_ACCESS_KEY_ID: z.string().min(1),
     R2_SECRET_ACCESS_KEY: z.string().min(1),

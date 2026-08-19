@@ -9,6 +9,12 @@ import {
 import { requireWorkspaceProfile } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { writeAuditEvent } from "@/server/services/audit";
+import { getDatabase, isDatabaseConfigured } from "@/lib/database/client";
+import {
+  assertRateLimit,
+  RATE_LIMIT_POLICIES,
+  RateLimitExceededError,
+} from "@/server/services/rate-limit";
 
 function updatedMetadata(
   user: User,
@@ -29,6 +35,20 @@ export async function updateUserAccessAction(
   formData: FormData,
 ): Promise<AuthFormState> {
   const actor = await requireWorkspaceProfile("ADMIN");
+  if (isDatabaseConfigured()) {
+    try {
+      await assertRateLimit(getDatabase(), {
+        identifier: actor.id,
+        operation: "administration_mutation",
+        policy: RATE_LIMIT_POLICIES.mutation,
+      });
+    } catch (error) {
+      if (error instanceof RateLimitExceededError) {
+        return { status: "error", message: error.message };
+      }
+      throw error;
+    }
+  }
   const parsed = roleAssignmentSchema.safeParse({
     userId: formData.get("userId"),
     accountState: formData.get("accountState"),

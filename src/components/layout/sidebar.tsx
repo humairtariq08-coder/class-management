@@ -7,7 +7,13 @@ import type { AuthorizationProfile } from "@/features/auth/types";
 import { signOutAction } from "@/server/actions/auth";
 import { DesktopNavLinks } from "./nav-links";
 
-export function Sidebar({ profile }: { profile: AuthorizationProfile }) {
+export function Sidebar({
+  profile,
+  notificationCount = 0,
+}: {
+  profile: AuthorizationProfile;
+  notificationCount?: number;
+}) {
   return (
     <aside className="sidebar">
       <Brand />
@@ -21,7 +27,10 @@ export function Sidebar({ profile }: { profile: AuthorizationProfile }) {
         </div>
         <Badge variant="success">Active</Badge>
       </div>
-      <DesktopNavLinks roles={profile.roles} />
+      <DesktopNavLinks
+        notificationCount={notificationCount}
+        roles={profile.roles}
+      />
       <div className="sidebar-roles" aria-label="Your roles">
         {profile.roles.map((role) => (
           <RoleBadge key={role} role={role} />

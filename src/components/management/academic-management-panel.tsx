@@ -369,6 +369,55 @@ function AssignmentForm({
         />{" "}
         Accept late work
       </label>
+      <Field label="Allowed formats (comma-separated MIME or extension)">
+        <Input
+          name="allowedFormats"
+          defaultValue={
+            assignment?.allowedFormats.join(", ") ?? "application/pdf"
+          }
+          placeholder="application/pdf, zip"
+        />
+      </Field>
+      <Field label="Maximum file size (MB)">
+        <Input
+          type="number"
+          min={1}
+          max={30}
+          name="maxFileSizeMegabytes"
+          defaultValue={
+            assignment ? assignment.maxFileSizeBytes / 1024 / 1024 : 10
+          }
+          required
+        />
+      </Field>
+      <Field label="Maximum submission versions">
+        <Input
+          type="number"
+          min={1}
+          max={10}
+          name="maxVersions"
+          defaultValue={assignment?.maxVersions ?? 1}
+          required
+        />
+      </Field>
+      <div className="grid gap-2">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            name="multipleFilesAllowed"
+            defaultChecked={assignment?.multipleFilesAllowed}
+          />
+          Allow multiple files
+        </label>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            type="checkbox"
+            name="resubmissionAllowed"
+            defaultChecked={assignment?.resubmissionAllowed}
+          />
+          Allow replacement versions
+        </label>
+      </div>
       <label className="grid gap-1.5 text-sm font-medium md:col-span-2">
         <span>Description</span>
         <textarea

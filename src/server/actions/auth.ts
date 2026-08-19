@@ -10,8 +10,15 @@ import {
   type AuthFormState,
 } from "@/features/auth/validation";
 import { profileFromSupabaseUser } from "@/features/auth/profile";
+import { getDatabase, isDatabaseConfigured } from "@/lib/database/client";
 import { createClient } from "@/lib/supabase/server";
 import { writeAuditEvent } from "@/server/services/audit";
+import {
+  consumeRateLimit,
+  type RateLimitPolicy,
+  RATE_LIMIT_POLICIES,
+  requestIdentifier,
+} from "@/server/services/rate-limit";
 
 function fieldErrors(error: { flatten(): { fieldErrors: unknown } }) {
   return error.flatten().fieldErrors as Record<string, string[]>;
@@ -44,6 +51,25 @@ function configurationError(): AuthFormState {
   };
 }
 
+async function authRateLimit(
+  operation: string,
+  policy: RateLimitPolicy,
+): Promise<AuthFormState | null> {
+  if (!isDatabaseConfigured()) return null;
+  const requestHeaders = new Headers(await headers());
+  const result = await consumeRateLimit(getDatabase(), {
+    key: requestIdentifier(requestHeaders),
+    operation,
+    policy,
+  });
+  return result.allowed
+    ? null
+    : {
+        status: "error",
+        message: `Too many requests. Try again in ${result.retryAfterSeconds} seconds.`,
+      };
+}
+
 export async function loginAction(
   _previous: AuthFormState,
   formData: FormData,
@@ -55,6 +81,11 @@ export async function loginAction(
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error) };
   }
+  const limited = await authRateLimit(
+    "auth_login",
+    RATE_LIMIT_POLICIES.authLogin,
+  );
+  if (limited) return limited;
 
   const supabase = await createClient();
   if (!supabase) return configurationError();
@@ -90,6 +121,11 @@ export async function registerAction(
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error) };
   }
+  const limited = await authRateLimit(
+    "auth_registration",
+    RATE_LIMIT_POLICIES.authRegistration,
+  );
+  if (limited) return limited;
 
   const supabase = await createClient();
   if (!supabase) return configurationError();
@@ -135,6 +171,11 @@ export async function requestPasswordResetAction(
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error) };
   }
+  const limited = await authRateLimit(
+    "auth_recovery",
+    RATE_LIMIT_POLICIES.authRecovery,
+  );
+  if (limited) return limited;
 
   const supabase = await createClient();
   if (!supabase) return configurationError();

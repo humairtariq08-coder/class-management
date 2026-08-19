@@ -10,10 +10,14 @@ import {
   announcements,
   assignments,
   courses,
+  documents,
   profiles,
+  rateLimitBuckets,
+  resources,
   scheduleExceptions,
   sectionMembers,
   submissions,
+  submissionVersionDocuments,
 } from "../src/lib/database/schema";
 import * as schema from "../src/lib/database/schema";
 
@@ -104,6 +108,73 @@ await expectConstraint("assignment total above existing grades", async () => {
     .where(eq(assignments.id, seedIds.assignments[0]));
 });
 
+const verificationDocumentId = "d0000000-0000-4000-8000-000000000002";
+await db.insert(documents).values({
+  id: verificationDocumentId,
+  ownerId: seedIds.people.teacherA,
+  provider: "R2",
+  bucket: "database-verification",
+  objectKey: `verification/${verificationDocumentId}.pdf`,
+  originalName: "verification.pdf",
+  contentType: "application/pdf",
+  sizeBytes: 128,
+  lifecycle: "ACTIVE",
+  scanResult: "SIGNATURE_VERIFIED",
+});
+await db.insert(resources).values({
+  id: "d0000000-0000-4000-8000-000000000003",
+  courseId: seedIds.courses[0],
+  documentId: verificationDocumentId,
+  title: "Document idempotency verification",
+  category: "NOTES",
+  uploadedBy: seedIds.people.teacherA,
+});
+await expectConstraint("resource document idempotency", async () => {
+  await db.insert(resources).values({
+    id: "d0000000-0000-4000-8000-000000000004",
+    courseId: seedIds.courses[0],
+    documentId: verificationDocumentId,
+    title: "Duplicate document claim",
+    category: "NOTES",
+    uploadedBy: seedIds.people.teacherA,
+  });
+});
+
+const submissionDocumentId = "d0000000-0000-4000-8000-000000000005";
+await db.insert(documents).values({
+  id: submissionDocumentId,
+  ownerId: seedIds.people.students[0],
+  provider: "R2",
+  bucket: "database-verification",
+  objectKey: `submissions/${seedIds.semester}/${seedIds.courses[0]}/${seedIds.assignments[0]}/${seedIds.people.students[0]}/80000000-0000-4000-8000-000000000001/1/${submissionDocumentId}.pdf`,
+  originalName: "student-answer.pdf",
+  contentType: "application/pdf",
+  sizeBytes: 256,
+  lifecycle: "ACTIVE",
+  scanResult: "SIGNATURE_VERIFIED",
+});
+await db.insert(submissionVersionDocuments).values({
+  submissionVersionId: "81000000-0000-4000-8000-000000000001",
+  documentId: submissionDocumentId,
+});
+await expectConstraint("submission document idempotency", async () => {
+  await db.insert(submissionVersionDocuments).values({
+    submissionVersionId: "81000000-0000-4000-8000-000000000002",
+    documentId: submissionDocumentId,
+  });
+});
+
+await expectConstraint("positive rate-limit counters", async () => {
+  await db.insert(rateLimitBuckets).values({
+    bucketKey:
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    operation: "database_verification",
+    windowStart: new Date("2026-08-19T10:00:00Z"),
+    hits: 0,
+    expiresAt: new Date("2026-08-19T10:02:00Z"),
+  });
+});
+
 await client.close();
 
 const reopenedClient = new PGlite(databaseDirectory);
@@ -135,6 +206,9 @@ console.info(
         "grade upper bound",
         "schedule exception source scope",
         "assignment total above existing grades",
+        "resource document idempotency",
+        "submission document idempotency",
+        "positive rate-limit counters",
       ],
       records: {
         courses: persistedCourses,

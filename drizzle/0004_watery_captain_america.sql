@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "submission_version_documents_document_unique" ON "submission_version_documents" USING btree ("document_id");

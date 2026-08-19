@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "resources_document_unique" ON "resources" USING btree ("document_id") WHERE "resources"."document_id" is not null;

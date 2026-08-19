@@ -11,6 +11,8 @@ import {
 } from "@/features/auth/policy";
 import type { AuthorizationProfile, Workspace } from "@/features/auth/types";
 import { createClient } from "@/lib/supabase/server";
+import { getDatabase, isDatabaseConfigured } from "@/lib/database/client";
+import { synchronizeAuthorizationProfile } from "@/server/repositories/identity-sync";
 
 export const getCurrentProfile = cache(
   async (): Promise<AuthorizationProfile | null> => {
@@ -19,7 +21,19 @@ export const getCurrentProfile = cache(
 
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) return null;
-    return profileFromSupabaseUser(data.user);
+    const profile = profileFromSupabaseUser(data.user);
+    if (isDatabaseConfigured()) {
+      try {
+        await synchronizeAuthorizationProfile(getDatabase(), profile);
+      } catch (syncError) {
+        console.error("classsync.identity_sync_failed", {
+          userId: profile.id,
+          error:
+            syncError instanceof Error ? syncError.name : "UnknownSyncError",
+        });
+      }
+    }
+    return profile;
   },
 );
 

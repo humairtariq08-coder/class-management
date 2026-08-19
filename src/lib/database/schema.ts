@@ -774,6 +774,9 @@ export const submissionVersionDocuments = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.submissionVersionId, table.documentId] }),
+    uniqueIndex("submission_version_documents_document_unique").on(
+      table.documentId,
+    ),
   ],
 );
 
@@ -799,6 +802,9 @@ export const resources = pgTable(
   },
   (table) => [
     index("resources_course_category_idx").on(table.courseId, table.category),
+    uniqueIndex("resources_document_unique")
+      .on(table.documentId)
+      .where(sql`${table.documentId} is not null`),
     check(
       "resources_content_check",
       sql`${table.documentId} is not null or ${table.externalUrl} is not null`,
@@ -914,6 +920,27 @@ export const notifications = pgTable(
       using: sql`${table.recipientId} = ${currentUserId}`,
       withCheck: sql`${table.recipientId} = ${currentUserId}`,
     }),
+  ],
+).enableRLS();
+
+export const rateLimitBuckets = pgTable(
+  "rate_limit_buckets",
+  {
+    bucketKey: varchar("bucket_key", { length: 64 }).notNull(),
+    operation: varchar("operation", { length: 80 }).notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    hits: integer("hits").notNull().default(1),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.bucketKey, table.operation, table.windowStart],
+    }),
+    index("rate_limit_buckets_expires_idx").on(table.expiresAt),
+    check("rate_limit_buckets_hits_check", sql`${table.hits} > 0`),
   ],
 ).enableRLS();
 

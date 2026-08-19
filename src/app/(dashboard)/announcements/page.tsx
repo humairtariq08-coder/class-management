@@ -1,12 +1,14 @@
 import { BellRing, CheckCheck, Megaphone, Pin } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { announcements } from "@/features/academic/seed-data";
 import { formatAcademicDate } from "@/features/academic/presentation";
 import { requireActiveProfile } from "@/lib/auth/session";
 import { getDatabase, isDatabaseConfigured } from "@/lib/database/client";
 import { getPersistentAnnouncements } from "@/server/repositories/dashboard";
+import { markAnnouncementReadAction } from "@/server/actions/notifications";
 
 export const metadata = { title: "Announcements" };
 
@@ -14,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AnnouncementsPage() {
   const profile = await requireActiveProfile();
-  const announcementRows = isDatabaseConfigured()
+  const databaseConfigured = isDatabaseConfigured();
+  const announcementRows = databaseConfigured
     ? await getPersistentAnnouncements(getDatabase(), profile.id)
     : announcements;
   const unreadCount = announcementRows.filter((item) => !item.read).length;
@@ -74,6 +77,17 @@ export default async function AnnouncementsPage() {
                   <span>
                     <CheckCheck aria-hidden="true" size={13} /> Read
                   </span>
+                ) : databaseConfigured ? (
+                  <form action={markAnnouncementReadAction}>
+                    <input
+                      name="announcementId"
+                      type="hidden"
+                      value={announcement.id}
+                    />
+                    <Button size="sm" type="submit" variant="ghost">
+                      <CheckCheck aria-hidden="true" size={13} /> Mark read
+                    </Button>
+                  </form>
                 ) : (
                   <strong>New</strong>
                 )}

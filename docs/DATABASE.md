@@ -33,6 +33,7 @@ Supabase PostgreSQL is the system of record. Drizzle ORM owns the application sc
 - Student/course enrollment and section membership are unique pairs.
 - One active submission exists per student and assignment.
 - Submission version numbers are unique within a submission.
+- A submission document can belong to exactly one immutable version.
 - `documents(provider, bucket, object_key)` is unique and `size_bytes > 0`.
 - Assignment deadline follows publication; a late deadline follows the normal deadline.
 - Grades are bounded by assignment total marks.
@@ -44,7 +45,7 @@ Normalized/unique email, registration number, semester/section, program/semester
 
 ## Transactions and concurrency
 
-Submission completion uses one database transaction and an idempotency key. It locks or atomically checks the active submission, version count, deadline, and quota before recording verified R2 metadata. Grade changes and role changes update domain state and append audit events in the same transaction.
+Submission completion uses one database transaction and document-backed idempotency. It serializes the student, rechecks the active submission, version count, deadline, and assignment rules, then records verified R2 metadata, the immutable receipt/version, active state, and audit event together. Grade changes and role changes update domain state and append audit events in the same transaction.
 
 ## Authorization and RLS
 

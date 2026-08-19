@@ -31,17 +31,20 @@ export function ScheduleChangeBadge({ type }: { type: ScheduleExceptionType }) {
 
 const submissionLabels: Record<SubmissionState, string> = {
   NOT_SUBMITTED: "Not submitted",
+  UPLOADING: "Uploading",
   SUBMITTED: "Submitted",
   RESUBMITTED: "Resubmitted",
   LATE: "Late",
   GRADED: "Graded",
+  RETURNED: "Returned",
+  FAILED: "Failed",
 };
 
 export function SubmissionStatusBadge({ state }: { state: SubmissionState }) {
   const variant =
     state === "GRADED" || state === "SUBMITTED" || state === "RESUBMITTED"
       ? "success"
-      : state === "LATE"
+      : state === "LATE" || state === "FAILED"
         ? "danger"
         : "warning";
   return <Badge variant={variant}>{submissionLabels[state]}</Badge>;

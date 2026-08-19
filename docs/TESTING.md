@@ -42,3 +42,38 @@ Phase 1 adds viewport and interaction checks at 320, 360, 390, 768, and desktop 
 - Drizzle's migration-history check detects snapshot or journal drift.
 - Management actions validate untrusted form data, re-authenticate the actor, enforce administrator/CR/teacher scope in server services, use soft archival, and append audit records.
 - Live Supabase pooler/direct connection behavior remains an environment-specific release check because no cloud credentials are stored in the repository.
+
+## Phase 4 coverage
+
+- Storage policy tests cover extension and MIME allowlists, executable and disguised-file rejection, 50 MB resource limits, PDF/ZIP/image/text signatures, filename normalization, quota warning thresholds, and UUID-only object keys.
+- Database verification includes the unique resource/document constraint used for idempotent completion.
+- Presign and completion route handlers require a same-origin request, an active authenticated account, configured private services, and server-side course authorization.
+- Completion verifies R2 metadata and a bounded signature range before publishing metadata; interrupted uploads remain recoverable lifecycle records.
+- A live R2 upload/download requires private Cloudflare credentials and bucket CORS, so credential-free tests do not claim an external object transfer.
+
+## Phase 5 coverage
+
+- Submission policy tests cover server-time publication/deadline/late windows, replacement permission, version limits, assignment-specific formats, per-file size, multi-file permission, and resulting states.
+- Object-key tests bind every submission file to its semester, course, assignment, student, submission, version, and document UUID.
+- Database verification applies the Phase 5 migration and proves that one document cannot be claimed by two submission versions.
+- Presign and completion services recheck active enrollment and all assignment rules. Completion serializes each student, verifies every R2 object, and writes the receipt/version, document links, active submission, and audit event atomically.
+- Repeating the same completion returns the existing receipt; a competing attempt cannot create the same version. Receipt and download authorization allow the owning student, assigned teacher, or administrator, never another student.
+- CSV export is teacher/admin authorized and excludes file contents and signed URLs. External R2 behavior remains a credentialed deployment check.
+
+## Phase 6 coverage
+
+- Grading validation requires whole-number marks for publication and feedback for returned submissions.
+- Integration tests prove that only the assigned active teacher with `can_grade` permission can grade a course submission; another teacher and the student are denied.
+- Grade writes lock the submission, enforce the assignment maximum, publish only the owner-scoped DTO, append a `GRADE_CHANGED` audit event, and create one student notification. Retrying an unchanged grade is a no-op.
+- Returned submissions expose teacher feedback without exposing a mark. Published marks appear only in the owning student's assignment query.
+- Reminder tests cover the 72-hour and 24-hour windows, recipient/event deduplication, all-unread counting, mark-all-read behavior, and durable announcement reads.
+- Notification-producing academic, storage, and submission services write recipient-scoped records in the same transaction as the triggering change. Background push/email delivery remains outside Phase 6.
+
+## Phase 7 coverage
+
+- Rate-limit integration tests apply the real migration and prove fixed-window counting, blocking, reset behavior, and one-way identifier hashing. Database verification enforces positive counters.
+- Security-header tests verify CSP framing/object restrictions, HTTPS upgrade, HSTS, MIME protection, and the narrow Supabase/R2 connection allowlist.
+- Playwright runs every credential-free readiness check in desktop Chromium and an Android-sized Chrome profile: protected redirect, labeled/keyboard sign-in, horizontal reflow, offline safety, health, and response headers.
+- Set `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` only in the secure CI/deployment environment to enable the approved-student protected coursework check. Never store these values in repository files.
+- Next.js request instrumentation, global/route error boundaries, health, client error reports, and Web Vitals use sanitized structured records suitable for Vercel Runtime Logs.
+- Physical Android, TalkBack/NVDA, production Lighthouse/field metrics, provider configuration, and backup restoration remain release-evidence checks because they cannot be certified by credential-free local tests.

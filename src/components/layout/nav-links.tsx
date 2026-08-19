@@ -44,7 +44,13 @@ function isActivePath(pathname: string, href: string) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DesktopNavLinks({ roles }: { roles: Role[] }) {
+export function DesktopNavLinks({
+  roles,
+  notificationCount = 0,
+}: {
+  roles: Role[];
+  notificationCount?: number;
+}) {
   const pathname = usePathname();
   const roleLinks = [
     ...(roles.includes("CR")
@@ -75,9 +81,12 @@ export function DesktopNavLinks({ roles }: { roles: Role[] }) {
         >
           <Icon aria-hidden="true" size={19} />
           <span>{label}</span>
-          {label === "Announcements" ? (
-            <span className="nav-count" aria-label="2 unread">
-              2
+          {label === "Announcements" && notificationCount ? (
+            <span
+              className="nav-count"
+              aria-label={`${notificationCount} unread notifications`}
+            >
+              {notificationCount}
             </span>
           ) : null}
         </Link>

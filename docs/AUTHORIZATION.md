@@ -25,9 +25,10 @@ Create the first Auth user through the Supabase dashboard, verify its email, and
 ## Policy summary
 
 - Students and CRs can read only their assigned section and enrolled courses.
-- CRs inherit student access and enter the CR workspace, but do not gain submission or grading access.
+- CRs inherit student access and may manage only their own enrolled-course submissions. They cannot review another student's work or grade.
 - Teachers enter the teacher workspace and pass course-management checks only for `teaching_course_ids`.
+- Submission receipts and private files are readable by the owning student, an assigned course teacher, or an administrator. Metadata export is teacher/admin only.
 - Administrators can review pending registrations and assign account state, roles, sections, enrollments, and teaching assignments.
 - Suspended, graduated, archived, unverified, and pending accounts cannot open protected academic routes.
 
-UI visibility is convenience only. Direct requests and Server Actions repeat the same server policy checks. Phase 3 moves profiles, memberships, and audit events into normalized PostgreSQL tables and adds Row Level Security as defense in depth.
+UI visibility is convenience only. Direct requests and Server Actions repeat the same server policy checks. Trusted Supabase authorization metadata is synchronized into normalized PostgreSQL profiles, roles, enrollments, and teaching assignments after session validation; Row Level Security remains defense in depth.

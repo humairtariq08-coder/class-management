@@ -178,6 +178,11 @@ export function listAssignments(db: AcademicDatabase) {
       deadline: assignments.deadline,
       lateAllowed: assignments.lateAllowed,
       lateDeadline: assignments.lateDeadline,
+      allowedFormats: assignments.allowedFormats,
+      maxFileSizeBytes: assignments.maxFileSizeBytes,
+      multipleFilesAllowed: assignments.multipleFilesAllowed,
+      resubmissionAllowed: assignments.resubmissionAllowed,
+      maxVersions: assignments.maxVersions,
       state: assignments.state,
       archivedAt: assignments.archivedAt,
     })

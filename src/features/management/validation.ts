@@ -83,6 +83,24 @@ export const assignmentInputSchema = z
     deadline: utcLocalDateTime,
     lateAllowed: z.coerce.boolean().default(false),
     lateDeadline: z.string().optional(),
+    allowedFormats: z
+      .string()
+      .max(1_000)
+      .default("")
+      .transform((value) =>
+        Array.from(
+          new Set(
+            value
+              .split(",")
+              .map((format) => format.trim().toLowerCase())
+              .filter(Boolean),
+          ),
+        ),
+      ),
+    maxFileSizeMegabytes: z.coerce.number().int().min(1).max(30).default(10),
+    multipleFilesAllowed: z.coerce.boolean().default(false),
+    resubmissionAllowed: z.coerce.boolean().default(false),
+    maxVersions: z.coerce.number().int().min(1).max(10).default(1),
     state: z.enum(["DRAFT", "SCHEDULED", "PUBLISHED", "CLOSED", "ARCHIVED"]),
   })
   .refine(
@@ -94,6 +112,10 @@ export const assignmentInputSchema = z
       !value.lateAllowed ||
       (Boolean(value.lateDeadline) && value.lateDeadline! > value.deadline),
     "Late deadline must follow the deadline.",
+  )
+  .refine(
+    (value) => value.resubmissionAllowed || value.maxVersions === 1,
+    "Enable replacements before allowing more than one version.",
   );
 
 export const announcementInputSchema = z.object({

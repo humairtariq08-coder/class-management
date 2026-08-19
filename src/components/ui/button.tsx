@@ -11,9 +11,14 @@ const buttonVariants = cva(
         default: "bg-indigo-600 text-white hover:bg-indigo-700",
         outline:
           "border border-slate-300 bg-transparent hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800",
+        ghost: "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800",
+      },
+      size: {
+        default: "min-h-11 px-4",
+        sm: "min-h-9 px-3 text-xs",
       },
     },
-    defaultVariants: { variant: "default" },
+    defaultVariants: { variant: "default", size: "default" },
   },
 );
 
@@ -27,13 +32,14 @@ export interface ButtonProps
 export function Button({
   asChild = false,
   className,
+  size,
   variant,
   ...props
 }: ButtonProps) {
   const Component = asChild ? Slot.Root : "button";
   return (
     <Component
-      className={cn(buttonVariants({ variant }), className)}
+      className={cn(buttonVariants({ size, variant }), className)}
       {...props}
     />
   );

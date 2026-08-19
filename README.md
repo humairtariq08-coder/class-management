@@ -6,7 +6,7 @@ ClassSync is a mobile-first Progressive Web App that gives one BSCS fifth-semest
 
 ## Current phase
 
-Phase 3 — Persistent academic data. The normalized PostgreSQL schema, reviewed Drizzle migrations, realistic idempotent seed, server-only repository/service layer, database-backed management queries, and role-scoped CRUD for courses, schedules, assignments, and announcements are complete.
+Phase 7 — Production hardening. ClassSync now includes cross-instance rate limits, a production content-security policy, sanitized request/client error reporting, health and Web Vitals monitoring, desktop/Android E2E coverage, and complete backup, accessibility, performance, incident, deployment, and launch-readiness runbooks.
 
 ## Stack
 
@@ -85,8 +85,9 @@ ClassSync uses progressive enhancement. Core pages remain usable when install, s
 
 ## Known limitations
 
-- Phase 1 student-facing presentation routes retain their read-only demonstration data until their feature-specific persistence wiring is expanded; Phase 3 management workspaces and mutations use PostgreSQL.
-- File uploads, submissions, grading, and persistent notifications are not implemented yet.
+- Some Phase 1 presentation routes retain their read-only demonstration data until their feature-specific persistence wiring is expanded; resource, assignment, announcement, and management data use PostgreSQL when configured.
+- Deadline reminders are synchronized when an authenticated user opens the app. Background Web Push, email delivery, and scheduled workers remain later-phase work.
+- Credential-free tests verify submission policy, database idempotency, and production compilation; a real R2 transfer still requires the configured Cloudflare bucket and exact-origin CORS policy.
 - Protected HTML is intentionally not cached offline after authentication; the offline shell remains available without exposing a previous user's class records.
 - Academic management mutations are retained in transactional PostgreSQL audit records; authentication events continue as structured server logs until the cross-service audit bridge is enabled.
 - Live Supabase email, recovery, approval, and role-update flows require project credentials and redirect/email configuration.
@@ -102,5 +103,11 @@ ClassSync uses progressive enhancement. Core pages remain usable when install, s
 - [Security](docs/SECURITY.md)
 - [Testing](docs/TESTING.md)
 - [Deployment](docs/DEPLOYMENT.md)
+- [Production readiness](docs/PRODUCTION_READINESS.md)
+- [Backup and recovery](docs/BACKUP_RECOVERY.md)
+- [Monitoring and operations](docs/OPERATIONS.md)
+- [Accessibility audit](docs/ACCESSIBILITY.md)
+- [Performance](docs/PERFORMANCE.md)
+- [Incident response](docs/INCIDENT_RESPONSE.md)
 - [Class pilot](docs/CLASS_PILOT.md)
 - [Roadmap](docs/ROADMAP.md)
